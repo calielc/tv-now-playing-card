@@ -91,8 +91,8 @@ class TvNowPlayingCard extends HTMLElement {
       this.shadowRoot.innerHTML = `<ha-card><div style="padding:16px">Entity not found</div></ha-card>`;
       return;
     }
-    // `app` (var/template entities) or `app_name` (media_player entities), else the entity name.
-    const a = { ...st.attributes, app: st.attributes.app || st.attributes.app_name || st.attributes.friendly_name };
+    // `app_name` is the media_player attribute, and the var uses it too. `app` is the older name, still read. Else the entity name.
+    const a = { ...st.attributes, app: st.attributes.app_name || st.attributes.app || st.attributes.friendly_name };
     const sub = [
       a.media_series_title,
       a.media_season && a.media_episode ? `S${a.media_season}E${a.media_episode}` : '',

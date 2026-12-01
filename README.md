@@ -17,11 +17,11 @@ The card reads one entity. Its state is `playing`, `paused`, `idle` or `off`. It
 Any entity with a state and media attributes works:
 
 - A **media player** (`media_player.*`), for example a Plex, Cast or Spotify player. The app name comes from `app_name`.
-- A **[Variable](https://github.com/snarky-snark/home-assistant-variables)** (`var.*`) or a template entity that combines several sources. The app name comes from `app`.
+- A **[Variable](https://github.com/snarky-snark/home-assistant-variables)** (`var.*`) or a template entity that combines several sources. The app name comes from `app_name`, like on a media player (the older name `app` still works).
 
 | Attribute                          | Example                        |
 | ---------------------------------- | ------------------------------ |
-| `app` or `app_name`                | `Plex`                         |
+| `app_name` (or the older `app`)    | `Plex`                         |
 | `media_title`                      | `Malware`                      |
 | `media_series_title`               | `VisionQuest`                  |
 | `media_season`, `media_episode`    | `1`, `4`                       |

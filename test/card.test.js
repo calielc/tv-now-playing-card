@@ -30,7 +30,7 @@ test('needs an entity', () => {
 
 test('shows app, title, series and episode for Plex', () => {
   const root = render('playing', {
-    app: 'Plex',
+    app_name: 'Plex',
     media_title: 'Malware',
     media_series_title: 'VisionQuest',
     media_season: 1,
@@ -49,7 +49,7 @@ test('shows app, title, series and episode for Plex', () => {
 });
 
 test('shows the app name once when there is no title', () => {
-  const root = render('playing', { app: 'Netflix' });
+  const root = render('playing', { app_name: 'Netflix' });
   assert.equal(text(root, '.title'), 'Netflix');
   assert.equal(text(root, '.app span'), '');
   assert.equal(root.querySelector('.bar'), null);
@@ -58,7 +58,7 @@ test('shows the app name once when there is no title', () => {
 
 test('does not move the progress while paused', () => {
   const root = render('paused', {
-    app: 'YouTube',
+    app_name: 'YouTube',
     media_title: 'Video',
     media_duration: 600,
     media_position: 120,
@@ -66,6 +66,11 @@ test('does not move the progress while paused', () => {
   });
   assert.equal(text(root, '.badge'), 'Paused');
   assert.equal(text(root, '.time'), '2:00 / 10:00');
+});
+
+test('still reads the older app attribute, and prefers app_name', () => {
+  assert.equal(text(render('playing', { app: 'Plex', media_title: 'A' }), '.app span'), 'Plex');
+  assert.equal(text(render('playing', { app: 'Old', app_name: 'New', media_title: 'A' }), '.app span'), 'New');
 });
 
 test('works with a media_player entity (app_name instead of app)', () => {
@@ -85,7 +90,7 @@ test('falls back to the entity name when there is no app', () => {
 });
 
 test('escapes text from the entity', () => {
-  const root = render('playing', { app: 'Plex', media_title: '<img src=x onerror=alert(1)>' });
+  const root = render('playing', { app_name: 'Plex', media_title: '<img src=x onerror=alert(1)>' });
   assert.equal(root.querySelector('.title img'), null);
   assert.equal(text(root, '.title'), '<img src=x onerror=alert(1)>');
 });
