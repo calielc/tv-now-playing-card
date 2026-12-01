@@ -16,6 +16,9 @@ const ICONS = {
   'HDMI 3': 'mdi:video-input-hdmi',
 };
 
+// Icon in the state pill. Other states (idle, off, unavailable) get none.
+const STATE_ICONS = { playing: 'mdi:play', paused: 'mdi:pause', buffering: 'mdi:dots-horizontal' };
+
 // Background colour per app, used when there is no cover.
 const BRANDS = {
   Plex: '#e5a00d',
@@ -37,6 +40,9 @@ const hms = (s) => {
   return `${h ? h + ':' + String(m).padStart(2, '0') : m}:${String(sec).padStart(2, '0')}`;
 };
 
+// Own keys only, so an app called "constructor" does not pick up Object.prototype.
+const own = (map, key) => (Object.hasOwn(map, key) ? map[key] : undefined);
+
 const esc = (v) =>
   String(v ?? '').replace(
     /[&<>"']/g,
@@ -47,6 +53,7 @@ class TvNowPlayingCard extends HTMLElement {
   setConfig(config) {
     if (!config.entity) throw new Error('Set entity, e.g. var.living_room_tv');
     this._config = { height: 150, ...config };
+    this._key = undefined; // Render again, so a changed config shows even when the state did not change.
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
   }
 
@@ -103,12 +110,14 @@ class TvNowPlayingCard extends HTMLElement {
       .join(' · ');
     const { dur, pos } = this._position(a, st.state);
     const pct = dur ? (pos / dur) * 100 : 0;
+    const stateIcon = own(STATE_ICONS, st.state);
     const state = st.state.charAt(0).toUpperCase() + st.state.slice(1);
     // With a cover: cover behind a dark shade, full height. Without: the app's colour, compact.
     const cover = !!a.entity_picture;
-    const brand = BRANDS[a.app] ?? 'var(--primary-color)';
+    const brand = own(BRANDS, a.app) ?? 'var(--primary-color)';
+    // The cover URL is set from code below, not written into the HTML, so it cannot break out of url().
     const bg = cover
-      ? `background-image:url('${esc(a.entity_picture)}')`
+      ? ''
       : `background:linear-gradient(120deg, ${brand} 0%, color-mix(in srgb, ${brand} 35%, #000) 100%)`;
     const minHeight = cover ? Number(this._config.height) : 0;
     // Without a media title the app name is the title, so it is not shown twice.
@@ -128,9 +137,10 @@ class TvNowPlayingCard extends HTMLElement {
         .app { display: flex; align-items: center; gap: 6px; font-size: .85em; font-weight: 500; opacity: .95;
                text-shadow: 0 1px 3px rgba(0,0,0,.6); }
         .app ha-icon { --mdc-icon-size: 18px; }
-        .badge { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 6px;
+        .badge { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px;
                  border-radius: 12px; font-size: .75em; font-weight: 500; background: rgba(0,0,0,.4);
                  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+        .badge.icon { padding-left: 6px; }
         .badge ha-icon { --mdc-icon-size: 14px; }
         .bottom { display: flex; flex-direction: column; gap: 3px; }
         .title { font-size: 1.3em; font-weight: 600; line-height: 1.2; text-shadow: 0 1px 4px rgba(0,0,0,.7);
@@ -149,10 +159,10 @@ class TvNowPlayingCard extends HTMLElement {
         <div class="info">
           <div class="top">
             <div class="app">
-              <ha-icon icon="${esc(ICONS[a.app] ?? 'mdi:television-play')}"></ha-icon>
+              <ha-icon icon="${esc(own(ICONS, a.app) ?? 'mdi:television-play')}"></ha-icon>
               <span>${esc(appLabel)}</span>
             </div>
-            <span class="badge"><ha-icon icon="${st.state === 'paused' ? 'mdi:pause' : 'mdi:play'}"></ha-icon>${esc(state)}</span>
+            ${stateIcon ? `<span class="badge icon"><ha-icon icon="${stateIcon}"></ha-icon>${esc(state)}</span>` : `<span class="badge">${esc(state)}</span>`}
           </div>
           <div class="bottom">
             <div class="title">${esc(title)}</div>
@@ -166,6 +176,14 @@ class TvNowPlayingCard extends HTMLElement {
           </div>
         </div>
       </ha-card>`;
+    if (cover) this.shadowRoot.querySelector('.bg').style.backgroundImage = `url(${JSON.stringify(a.entity_picture)})`;
+  }
+
+  // The card picker adds the card with this config: a variable that has an app_name, else the first media player.
+  static getStubConfig(hass) {
+    const ids = Object.keys(hass?.states ?? {});
+    const variable = ids.find((id) => id.startsWith('var.') && hass.states[id].attributes?.app_name !== undefined);
+    return { entity: variable ?? ids.find((id) => id.startsWith('media_player.')) ?? '' };
   }
 
   getCardSize() {
