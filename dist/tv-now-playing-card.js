@@ -37,6 +37,9 @@ const hms = (s) => {
   return `${h ? h + ':' + String(m).padStart(2, '0') : m}:${String(sec).padStart(2, '0')}`;
 };
 
+// Own keys only, so an app called "constructor" does not pick up Object.prototype.
+const own = (map, key) => (Object.hasOwn(map, key) ? map[key] : undefined);
+
 const esc = (v) =>
   String(v ?? '').replace(
     /[&<>"']/g,
@@ -47,6 +50,7 @@ class TvNowPlayingCard extends HTMLElement {
   setConfig(config) {
     if (!config.entity) throw new Error('Set entity, e.g. var.living_room_tv');
     this._config = { height: 150, ...config };
+    this._key = undefined; // Render again, so a changed config shows even when the state did not change.
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
   }
 
@@ -106,7 +110,7 @@ class TvNowPlayingCard extends HTMLElement {
     const state = st.state.charAt(0).toUpperCase() + st.state.slice(1);
     // With a cover: cover behind a dark shade, full height. Without: the app's colour, compact.
     const cover = !!a.entity_picture;
-    const brand = BRANDS[a.app] ?? 'var(--primary-color)';
+    const brand = own(BRANDS, a.app) ?? 'var(--primary-color)';
     const bg = cover
       ? `background-image:url('${esc(a.entity_picture)}')`
       : `background:linear-gradient(120deg, ${brand} 0%, color-mix(in srgb, ${brand} 35%, #000) 100%)`;
@@ -149,7 +153,7 @@ class TvNowPlayingCard extends HTMLElement {
         <div class="info">
           <div class="top">
             <div class="app">
-              <ha-icon icon="${esc(ICONS[a.app] ?? 'mdi:television-play')}"></ha-icon>
+              <ha-icon icon="${esc(own(ICONS, a.app) ?? 'mdi:television-play')}"></ha-icon>
               <span>${esc(appLabel)}</span>
             </div>
             <span class="badge"><ha-icon icon="${st.state === 'paused' ? 'mdi:pause' : 'mdi:play'}"></ha-icon>${esc(state)}</span>

@@ -94,3 +94,24 @@ test('escapes text from the entity', () => {
   assert.equal(root.querySelector('.title img'), null);
   assert.equal(text(root, '.title'), '<img src=x onerror=alert(1)>');
 });
+
+test('renders again when the config changes and the state does not', () => {
+  const card = window.document.createElement('tv-now-playing-card');
+  const hass = {
+    states: {
+      'var.tv': { state: 'playing', attributes: { app_name: 'Plex', entity_picture: '/x' }, last_updated: 'same' },
+    },
+  };
+  card.setConfig({ entity: 'var.tv', height: 150 });
+  window.document.body.appendChild(card);
+  card.hass = hass;
+  assert.match(card.shadowRoot.querySelector('style').textContent, /min-height: 150px/);
+  card.setConfig({ entity: 'var.tv', height: 300 });
+  card.hass = hass;
+  assert.match(card.shadowRoot.querySelector('style').textContent, /min-height: 300px/);
+});
+
+test('an app named like an Object property gets the default icon', () => {
+  const root = render('playing', { app_name: 'constructor', media_title: 'A' });
+  assert.equal(root.querySelector('.app ha-icon').getAttribute('icon'), 'mdi:television-play');
+});
