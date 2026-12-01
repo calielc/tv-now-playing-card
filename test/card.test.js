@@ -68,9 +68,9 @@ test('does not move the progress while paused', () => {
   assert.equal(text(root, '.time'), '2:00 / 10:00');
 });
 
-test('still reads the older app attribute, and prefers app_name', () => {
-  assert.equal(text(render('playing', { app: 'Plex', media_title: 'A' }), '.app span'), 'Plex');
-  assert.equal(text(render('playing', { app: 'Old', app_name: 'New', media_title: 'A' }), '.app span'), 'New');
+test('no longer reads the old app attribute', () => {
+  const root = render('playing', { app: 'Plex', friendly_name: 'Living room TV', media_title: 'A' });
+  assert.equal(text(root, '.app span'), 'Living room TV');
 });
 
 test('works with a media_player entity (app_name instead of app)', () => {
