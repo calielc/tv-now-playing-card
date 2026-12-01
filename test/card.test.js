@@ -115,3 +115,31 @@ test('an app named like an Object property gets the default icon', () => {
   const root = render('playing', { app_name: 'constructor', media_title: 'A' });
   assert.equal(root.querySelector('.app ha-icon').getAttribute('icon'), 'mdi:television-play');
 });
+
+test('a cover URL cannot add CSS', () => {
+  const root = render('playing', { app_name: 'Plex', media_title: 'A', entity_picture: "x');background:red;--a:('" });
+  const bg = root.querySelector('.bg');
+  assert.equal(bg.style.background, '');
+  assert.doesNotMatch(bg.getAttribute('style') ?? '', /red/);
+});
+
+test('the card picker gets an entity to start with', () => {
+  const Card = window.customElements.get('tv-now-playing-card');
+  const states = {
+    'var.other': { attributes: {} },
+    'media_player.tv': { attributes: {} },
+    'var.tv': { attributes: { app_name: 'Plex' } },
+  };
+  assert.equal(Card.getStubConfig({ states }).entity, 'var.tv');
+  delete states['var.tv'];
+  assert.equal(Card.getStubConfig({ states }).entity, 'media_player.tv');
+  assert.equal(Card.getStubConfig({ states: {} }).entity, '');
+});
+
+test('the state pill has an icon for playing and paused only', () => {
+  const icon = (state) => render(state, { app_name: 'Plex' }).querySelector('.badge ha-icon')?.getAttribute('icon');
+  assert.equal(icon('playing'), 'mdi:play');
+  assert.equal(icon('paused'), 'mdi:pause');
+  assert.equal(icon('idle'), undefined);
+  assert.equal(icon('unavailable'), undefined);
+});
