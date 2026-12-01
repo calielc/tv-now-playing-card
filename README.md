@@ -52,7 +52,7 @@ Empty attributes are not shown. If there is no app, the entity name is used. If 
 ```yaml
 type: custom:tv-now-playing-card
 entity: var.living_room_tv
-height: 140
+height: 150
 visibility:
   - condition: state
     entity: var.living_room_tv
@@ -62,7 +62,7 @@ visibility:
 | Option   | Required | Default | Description                    |
 | -------- | -------- | ------- | ------------------------------ |
 | `entity` | yes      |         | The entity to show.            |
-| `height` | no       | `140`   | Minimum card height in pixels. |
+| `height` | no       | `150`   | Minimum card height in pixels. |
 
 The progress bar moves every second while the state is `playing`. It uses `media_position` plus the time since `media_position_updated_at`.
 

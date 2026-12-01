@@ -1,6 +1,6 @@
 // tv-now-playing-card: what the living room TV is playing, from var.living_room_tv.
 // Cover as the card background, text and progress on top.
-// Config: { type: custom:tv-now-playing-card, entity: var.living_room_tv, height: 140 }
+// Config: { type: custom:tv-now-playing-card, entity: var.living_room_tv, height: 150 }
 const VERSION = '0.0.0-dev'; // The release workflow stamps the real version.
 
 const ICONS = {
@@ -46,7 +46,7 @@ const esc = (v) =>
 class TvNowPlayingCard extends HTMLElement {
   setConfig(config) {
     if (!config.entity) throw new Error('Set entity, e.g. var.living_room_tv');
-    this._config = { height: 140, ...config };
+    this._config = { height: 150, ...config };
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
   }
 
@@ -120,37 +120,50 @@ class TvNowPlayingCard extends HTMLElement {
         ha-card { position: relative; overflow: hidden; min-height: ${minHeight}px; color: #fff; }
         .bg { position: absolute; inset: 0; background: center 25% / cover no-repeat; transform: scale(1.05); }
         .shade { position: absolute; inset: 0; display: ${cover ? 'block' : 'none'};
-                 background: linear-gradient(90deg, rgba(0,0,0,.85) 0%, rgba(0,0,0,.6) 55%, rgba(0,0,0,.25) 100%); }
-        .info { position: relative; padding: 14px 16px; min-height: ${minHeight}px; box-sizing: border-box;
-                display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; }
-        .app { display: flex; align-items: center; gap: 6px; font-size: .9em; opacity: .9; }
+                 background: linear-gradient(0deg, rgba(0,0,0,.9) 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,.15) 100%),
+                             linear-gradient(90deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 70%); }
+        .info { position: relative; padding: 12px 16px 14px; min-height: ${minHeight}px; box-sizing: border-box;
+                display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+        .top { display: flex; align-items: center; gap: 8px; }
+        .app { display: flex; align-items: center; gap: 6px; font-size: .85em; font-weight: 500; opacity: .95;
+               text-shadow: 0 1px 3px rgba(0,0,0,.6); }
         .app ha-icon { --mdc-icon-size: 18px; }
-        .badge { margin-left: auto; padding: 2px 8px; border-radius: 10px; font-size: .8em; background: rgba(255,255,255,.22); }
-        .title { font-size: 1.35em; font-weight: 600; line-height: 1.2; text-shadow: 0 1px 4px rgba(0,0,0,.6);
+        .badge { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 6px;
+                 border-radius: 12px; font-size: .75em; font-weight: 500; background: rgba(0,0,0,.4);
+                 backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+        .badge ha-icon { --mdc-icon-size: 14px; }
+        .bottom { display: flex; flex-direction: column; gap: 3px; }
+        .title { font-size: 1.3em; font-weight: 600; line-height: 1.2; text-shadow: 0 1px 4px rgba(0,0,0,.7);
                  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        .sub { opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
-        .bar { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.25); overflow: hidden; }
-        .fill { height: 100%; background: #fff; transition: width 1s linear; }
-        .time { font-size: .8em; opacity: .9; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .sub { font-size: .9em; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+               text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+        .progress { margin-top: 6px; }
+        .bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.3); overflow: hidden; }
+        .fill { height: 100%; border-radius: 2px; background: #fff; transition: width 1s linear; }
+        .time { margin-top: 4px; text-align: right; font-size: .75em; opacity: .9; font-variant-numeric: tabular-nums;
+                text-shadow: 0 1px 3px rgba(0,0,0,.6); }
       </style>
       <ha-card>
         <div class="bg" style="${bg}"></div>
         <div class="shade"></div>
         <div class="info">
-          <div class="app">
-            <ha-icon icon="${esc(ICONS[a.app] ?? 'mdi:television-play')}"></ha-icon>
-            <span>${esc(appLabel)}</span>
-            <span class="badge">${esc(state)}</span>
+          <div class="top">
+            <div class="app">
+              <ha-icon icon="${esc(ICONS[a.app] ?? 'mdi:television-play')}"></ha-icon>
+              <span>${esc(appLabel)}</span>
+            </div>
+            <span class="badge"><ha-icon icon="${st.state === 'paused' ? 'mdi:pause' : 'mdi:play'}"></ha-icon>${esc(state)}</span>
           </div>
-          <div class="title">${esc(title)}</div>
-          ${sub ? `<div class="sub">${esc(sub)}</div>` : ''}
-          ${
-            dur
-              ? `<div class="row"><div class="bar"><div class="fill" style="width:${pct}%"></div></div>
+          <div class="bottom">
+            <div class="title">${esc(title)}</div>
+            ${sub ? `<div class="sub">${esc(sub)}</div>` : ''}
+            ${
+              dur
+                ? `<div class="progress"><div class="bar"><div class="fill" style="width:${pct}%"></div></div>
                    <div class="time">${hms(pos)} / ${hms(dur)}</div></div>`
-              : ''
-          }
+                : ''
+            }
+          </div>
         </div>
       </ha-card>`;
   }
