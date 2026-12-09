@@ -1,6 +1,6 @@
 // tv-now-playing-card: what the living room TV is playing, from var.living_room_tv.
 // Cover as the card background, text and progress on top.
-// Config: { type: custom:tv-now-playing-card, entity: var.living_room_tv, height: 150 }
+// Config: { type: custom:tv-now-playing-card, entity: var.living_room_tv, height: 150, layout: poster | cover, cover_position: 55 }
 const VERSION = '0.0.0-dev'; // The release workflow stamps the real version.
 
 const ICONS = {
@@ -52,7 +52,7 @@ const esc = (v) =>
 class TvNowPlayingCard extends HTMLElement {
   setConfig(config) {
     if (!config.entity) throw new Error('Set entity, e.g. var.living_room_tv');
-    this._config = { height: 150, ...config };
+    this._config = { height: 150, layout: 'poster', cover_position: 55, ...config };
     this._key = undefined; // Render again, so a changed config shows even when the state did not change.
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
   }
@@ -120,6 +120,8 @@ class TvNowPlayingCard extends HTMLElement {
       ? ''
       : `background:linear-gradient(120deg, ${brand} 0%, color-mix(in srgb, ${brand} 35%, #000) 100%)`;
     const minHeight = cover ? Number(this._config.height) : 0;
+    // poster: the whole cover at the left and a blurred copy behind. cover: the cover fills the card.
+    const poster = cover && this._config.layout !== 'cover';
     // Without a media title the app name is the title, so it is not shown twice.
     const title = a.media_title || a.app;
     const appLabel = a.media_title ? a.app : '';
@@ -127,12 +129,19 @@ class TvNowPlayingCard extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>
         ha-card { position: relative; overflow: hidden; min-height: ${minHeight}px; color: #fff; }
-        .bg { position: absolute; inset: 0; background: center 25% / cover no-repeat; transform: scale(1.05); }
+        .bg { position: absolute; inset: 0; background: center ${poster ? 50 : Number(this._config.cover_position) || 0}% / cover no-repeat;
+               ${poster ? 'transform: scale(1.3); filter: blur(12px) brightness(.8) saturate(1.3);' : 'transform: scale(1.05);'} }
         .shade { position: absolute; inset: 0; display: ${cover ? 'block' : 'none'};
-                 background: linear-gradient(0deg, rgba(0,0,0,.9) 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,.15) 100%),
-                             linear-gradient(90deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 70%); }
+                 background: ${
+                   poster
+                     ? 'linear-gradient(0deg, rgba(0,0,0,.65) 0%, rgba(0,0,0,.4) 50%, rgba(0,0,0,.28) 100%)'
+                     : 'linear-gradient(0deg, rgba(0,0,0,.9) 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,.15) 100%), linear-gradient(90deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 70%)'
+                 }; }
         .info { position: relative; padding: 12px 16px 14px; min-height: ${minHeight}px; box-sizing: border-box;
-                display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+                display: flex; gap: 14px; }
+        .art { flex: none; align-self: center; height: ${Math.max(minHeight - 26, 0)}px; max-width: 40%; border-radius: 6px;
+               object-fit: cover; box-shadow: 0 4px 14px rgba(0,0,0,.55); }
+        .main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
         .top { display: flex; align-items: center; gap: 8px; }
         .app { display: flex; align-items: center; gap: 6px; font-size: .85em; font-weight: 500; opacity: .95;
                text-shadow: 0 1px 3px rgba(0,0,0,.6); }
@@ -157,6 +166,8 @@ class TvNowPlayingCard extends HTMLElement {
         <div class="bg" style="${bg}"></div>
         <div class="shade"></div>
         <div class="info">
+          ${poster ? '<img class="art" alt="">' : ''}
+          <div class="main">
           <div class="top">
             <div class="app">
               <ha-icon icon="${esc(own(ICONS, a.app) ?? 'mdi:television-play')}"></ha-icon>
@@ -174,9 +185,13 @@ class TvNowPlayingCard extends HTMLElement {
                 : ''
             }
           </div>
+          </div>
         </div>
       </ha-card>`;
-    if (cover) this.shadowRoot.querySelector('.bg').style.backgroundImage = `url(${JSON.stringify(a.entity_picture)})`;
+    if (cover) {
+      this.shadowRoot.querySelector('.bg').style.backgroundImage = `url(${JSON.stringify(a.entity_picture)})`;
+      if (poster) this.shadowRoot.querySelector('.art').src = a.entity_picture;
+    }
   }
 
   // The card picker adds the card with this config: a variable that has an app_name, else the first media player.
