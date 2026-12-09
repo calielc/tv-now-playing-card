@@ -53,16 +53,20 @@ Empty attributes are not shown. If there is no app, the entity name is used. If 
 type: custom:tv-now-playing-card
 entity: var.living_room_tv
 height: 150
+layout: poster
+cover_position: 55
 visibility:
   - condition: state
     entity: var.living_room_tv
     state: [playing, paused]
 ```
 
-| Option   | Required | Default | Description                    |
-| -------- | -------- | ------- | ------------------------------ |
-| `entity` | yes      |         | The entity to show.            |
-| `height` | no       | `150`   | Minimum card height in pixels. |
+| Option           | Required | Default  | Description                                                                                                                |
+| ---------------- | -------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `entity`         | yes      |          | The entity to show.                                                                                                        |
+| `height`         | no       | `150`    | Minimum card height in pixels.                                                                                             |
+| `cover_position` | no       | `55`     | With `layout: cover`: how far down the cover the visible strip starts, in percent. A tall poster shows its middle at `55`. |
+| `layout`         | no       | `poster` | `poster`: the whole cover at the left, a blurred copy behind it. `cover`: the cover fills the card.                        |
 
 The progress bar moves every second while the state is `playing`. It uses `media_position` plus the time since `media_position_updated_at`.
 

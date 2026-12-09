@@ -143,3 +143,33 @@ test('the state pill has an icon for playing and paused only', () => {
   assert.equal(icon('idle'), undefined);
   assert.equal(icon('unavailable'), undefined);
 });
+
+test('layout poster shows the cover as a thumbnail, layout cover fills the card', () => {
+  const attributes = { app_name: 'Plex', media_title: 'A', entity_picture: '/api/media_player_proxy/x' };
+  const make = (layout) => {
+    const card = window.document.createElement('tv-now-playing-card');
+    card.setConfig({ entity: 'var.tv', ...(layout && { layout }) });
+    window.document.body.appendChild(card);
+    card.hass = { states: { 'var.tv': { state: 'playing', attributes, last_updated: String(Math.random()) } } };
+    return card.shadowRoot;
+  };
+  assert.match(make().querySelector('.art').getAttribute('src'), /media_player_proxy/);
+  assert.match(make('poster').querySelector('.art').getAttribute('src'), /media_player_proxy/);
+  const cover = make('cover');
+  assert.equal(cover.querySelector('.art'), null);
+  assert.match(cover.querySelector('.bg').getAttribute('style'), /media_player_proxy/);
+});
+
+test('layout cover shows the cover from cover_position down, 55 by default', () => {
+  const attributes = { app_name: 'Plex', media_title: 'A', entity_picture: '/x' };
+  const position = (config) => {
+    const card = window.document.createElement('tv-now-playing-card');
+    card.setConfig({ entity: 'var.tv', layout: 'cover', ...config });
+    window.document.body.appendChild(card);
+    card.hass = { states: { 'var.tv': { state: 'playing', attributes, last_updated: String(Math.random()) } } };
+    return card.shadowRoot.querySelector('style').textContent.match(/background: center (\d+)%/)[1];
+  };
+  assert.equal(position(), '55');
+  assert.equal(position({ cover_position: 10 }), '10');
+  assert.equal(position({ cover_position: 0 }), '0');
+});
