@@ -128,7 +128,7 @@ class TvNowPlayingCard extends HTMLElement {
 
     this.shadowRoot.innerHTML = `
       <style>
-        ha-card { position: relative; overflow: hidden; min-height: ${minHeight}px; color: #fff; container-type: inline-size; }
+        ha-card { position: relative; overflow: hidden; min-height: ${minHeight}px; color: #fff; }
         .bg { position: absolute; inset: 0; background: center ${poster ? 50 : Number(this._config.cover_position) || 0}% / cover no-repeat;
                ${poster ? 'transform: scale(1.3); filter: blur(12px) brightness(.8) saturate(1.3);' : 'transform: scale(1.05);'} }
         .shade { position: absolute; inset: 0; display: ${cover ? 'block' : 'none'};
@@ -137,11 +137,12 @@ class TvNowPlayingCard extends HTMLElement {
                      ? 'linear-gradient(0deg, rgba(0,0,0,.65) 0%, rgba(0,0,0,.4) 50%, rgba(0,0,0,.28) 100%)'
                      : 'linear-gradient(0deg, rgba(0,0,0,.9) 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,.15) 100%), linear-gradient(90deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 70%)'
                  }; }
-        .info { position: relative; padding: 12px 16px 14px; min-height: ${minHeight}px; box-sizing: border-box;
-                display: flex; gap: 14px; }
-        .art { flex: none; align-self: center; height: ${Math.max(minHeight - 26, 0)}px; max-width: 34%; border-radius: 6px;
-               object-fit: cover; box-shadow: 0 4px 14px rgba(0,0,0,.55); }
-        .main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+        .info { position: relative; padding: 14px 16px; min-height: ${minHeight}px; box-sizing: border-box;
+                display: flex; align-items: flex-start; gap: 14px; }
+        .art { flex: none; position: relative; height: ${Math.max(minHeight - 28, 0)}px; aspect-ratio: var(--ar, 2 / 3); max-width: 34%;
+               border-radius: 6px; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,.55); }
+        .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        .main { flex: 1; min-width: 0; align-self: stretch; min-height: ${Math.max(minHeight - 28, 0)}px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
         .top { display: flex; align-items: center; gap: 8px; }
         .app { display: flex; align-items: center; gap: 6px; font-size: .85em; font-weight: 500; opacity: .95;
                text-shadow: 0 1px 3px rgba(0,0,0,.6); min-width: 0; flex: 1 1 0; }
@@ -152,7 +153,6 @@ class TvNowPlayingCard extends HTMLElement {
                  border-radius: 12px; font-size: .75em; font-weight: 500; background: rgba(0,0,0,.4);
                  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
         .badge.icon { padding-left: 6px; }
-        @container (max-width: 340px) { .badge .label { display: none; } .badge.icon { padding: 3px 6px; } }
         .badge ha-icon { --mdc-icon-size: 14px; }
         .bottom { display: flex; flex-direction: column; gap: 3px; }
         .title { font-size: 1.3em; font-weight: 600; line-height: 1.2; text-shadow: 0 1px 4px rgba(0,0,0,.7);
@@ -169,7 +169,7 @@ class TvNowPlayingCard extends HTMLElement {
         <div class="bg" style="${bg}"></div>
         <div class="shade"></div>
         <div class="info">
-          ${poster ? '<img class="art" alt="">' : ''}
+          ${poster ? '<div class="art"><img alt=""></div>' : ''}
           <div class="main">
           <div class="top">
             <div class="app">
@@ -193,7 +193,13 @@ class TvNowPlayingCard extends HTMLElement {
       </ha-card>`;
     if (cover) {
       this.shadowRoot.querySelector('.bg').style.backgroundImage = `url(${JSON.stringify(a.entity_picture)})`;
-      if (poster) this.shadowRoot.querySelector('.art').src = a.entity_picture;
+      if (poster) {
+        const art = this.shadowRoot.querySelector('.art');
+        const img = art.querySelector('img');
+        // The box takes the shape of the cover (poster, square game art), and the image cannot make the card taller.
+        img.onload = () => art.style.setProperty('--ar', `${img.naturalWidth} / ${img.naturalHeight}`);
+        img.src = a.entity_picture;
+      }
     }
   }
 
