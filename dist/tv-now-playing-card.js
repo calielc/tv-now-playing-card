@@ -143,13 +143,13 @@ class TvNowPlayingCard extends HTMLElement {
                border-radius: 6px; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,.55); }
         .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
         .main { flex: 1; min-width: 0; align-self: stretch; min-height: ${Math.max(minHeight - 28, 0)}px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
-        .top { display: flex; align-items: center; gap: 8px; }
+        .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; }
         .app { display: flex; align-items: center; gap: 6px; font-size: .85em; font-weight: 500; opacity: .95;
-               text-shadow: 0 1px 3px rgba(0,0,0,.6); min-width: 0; flex: 1 1 0; }
+               text-shadow: 0 1px 3px rgba(0,0,0,.6); min-width: 0; max-width: 100%; }
         .app ha-icon { flex: none; }
         .app span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .app ha-icon { --mdc-icon-size: 18px; }
-        .badge { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px;
+        .badge { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px;
                  border-radius: 12px; font-size: .75em; font-weight: 500; background: rgba(0,0,0,.4);
                  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
         .badge.icon { padding-left: 6px; }
