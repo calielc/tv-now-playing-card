@@ -8,6 +8,16 @@ const window = new Window();
 
 before(() => {
   window.console.info = () => {};
+  // happy-dom fires an error event as soon as an image gets a src. A real browser loads it. Keep the src quiet
+  // here (read it back with img.src), and let the tests that need a load or an error call onload or onerror.
+  Object.defineProperty(window.HTMLImageElement.prototype, 'src', {
+    get() {
+      return this._src ?? '';
+    },
+    set(value) {
+      this._src = value; // Not an attribute: happy-dom fires the error event on a src attribute.
+    },
+  });
   window.eval(source);
 });
 
@@ -153,8 +163,8 @@ test('layout poster shows the cover as a thumbnail, layout cover fills the card'
     card.hass = { states: { 'var.tv': { state: 'playing', attributes, last_updated: String(Math.random()) } } };
     return card.shadowRoot;
   };
-  assert.match(make().querySelector('.art img').getAttribute('src'), /media_player_proxy/);
-  assert.match(make('poster').querySelector('.art img').getAttribute('src'), /media_player_proxy/);
+  assert.match(make().querySelector('.art img').src, /media_player_proxy/);
+  assert.match(make('poster').querySelector('.art img').src, /media_player_proxy/);
   const cover = make('cover');
   assert.equal(cover.querySelector('.art'), null);
   assert.match(cover.querySelector('.bg').getAttribute('style'), /media_player_proxy/);
@@ -172,4 +182,71 @@ test('layout cover shows the cover from cover_position down, 55 by default', () 
   assert.equal(position(), '55');
   assert.equal(position({ cover_position: 10 }), '10');
   assert.equal(position({ cover_position: 0 }), '0');
+});
+
+test('an invalid cover_position falls back to 55, a number or a percentage is kept', () => {
+  const attributes = { app_name: 'Plex', media_title: 'A', entity_picture: '/x' };
+  const position = (cover_position) => {
+    const card = window.document.createElement('tv-now-playing-card');
+    card.setConfig({ entity: 'var.tv', layout: 'cover', cover_position });
+    window.document.body.appendChild(card);
+    card.hass = { states: { 'var.tv': { state: 'playing', attributes, last_updated: String(Math.random()) } } };
+    return card.shadowRoot.querySelector('style').textContent.match(/background: center (\d+)%/)[1];
+  };
+  assert.equal(position('55%'), '55');
+  assert.equal(position('20'), '20');
+  assert.equal(position('abc'), '55');
+  assert.equal(position(null), '55');
+});
+
+test('the cover box takes the shape of the image once it has loaded', () => {
+  const root = render('playing', { app_name: 'Plex', media_title: 'A', entity_picture: '/x' });
+  const img = root.querySelector('.art img');
+  Object.defineProperty(img, 'naturalWidth', { value: 600 });
+  Object.defineProperty(img, 'naturalHeight', { value: 600 });
+  img.onload();
+  assert.equal(root.querySelector('.art').style.getPropertyValue('--ar'), '600 / 600');
+});
+
+test('a cover that fails to load gives the app colour and no cover box', () => {
+  const root = render('playing', { app_name: 'Plex', media_title: 'A', entity_picture: '/gone' });
+  root.querySelector('.art img').onerror();
+  assert.equal(root.querySelector('.art'), null);
+  assert.match(root.querySelector('.bg').getAttribute('style'), /linear-gradient/);
+});
+
+test('the cover shape is kept when the card renders again', () => {
+  const card = window.document.createElement('tv-now-playing-card');
+  card.setConfig({ entity: 'var.tv' });
+  window.document.body.appendChild(card);
+  const state = (n) => ({
+    states: {
+      'var.tv': { state: 'playing', attributes: { app_name: 'Plex', entity_picture: '/sq' }, last_updated: String(n) },
+    },
+  });
+  card.hass = state(1);
+  const img = card.shadowRoot.querySelector('.art img');
+  Object.defineProperty(img, 'naturalWidth', { value: 500 });
+  Object.defineProperty(img, 'naturalHeight', { value: 500 });
+  img.onload();
+  card.hass = state(2);
+  assert.equal(card.shadowRoot.querySelector('.art').style.getPropertyValue('--ar'), '500 / 500');
+});
+
+test('the progress does not move while paused', () => {
+  const card = window.document.createElement('tv-now-playing-card');
+  card.setConfig({ entity: 'var.tv' });
+  window.document.body.appendChild(card);
+  const attributes = {
+    app_name: 'Plex',
+    media_title: 'A',
+    media_duration: 600,
+    media_position: 100,
+    media_position_updated_at: new Date().toISOString(),
+  };
+  card.hass = { states: { 'var.tv': { state: 'paused', attributes, last_updated: '1' } } };
+  const before = card.shadowRoot.querySelector('.time').textContent;
+  card.shadowRoot.querySelector('.time').textContent = 'stale';
+  card._tick();
+  assert.equal(card.shadowRoot.querySelector('.time').textContent, 'stale', before);
 });
