@@ -128,7 +128,7 @@ class TvNowPlayingCard extends HTMLElement {
 
     this.shadowRoot.innerHTML = `
       <style>
-        ha-card { position: relative; overflow: hidden; min-height: ${minHeight}px; color: #fff; }
+        ha-card { position: relative; overflow: hidden; min-height: ${minHeight}px; color: #fff; container-type: inline-size; }
         .bg { position: absolute; inset: 0; background: center ${poster ? 50 : Number(this._config.cover_position) || 0}% / cover no-repeat;
                ${poster ? 'transform: scale(1.3); filter: blur(12px) brightness(.8) saturate(1.3);' : 'transform: scale(1.05);'} }
         .shade { position: absolute; inset: 0; display: ${cover ? 'block' : 'none'};
@@ -139,17 +139,20 @@ class TvNowPlayingCard extends HTMLElement {
                  }; }
         .info { position: relative; padding: 12px 16px 14px; min-height: ${minHeight}px; box-sizing: border-box;
                 display: flex; gap: 14px; }
-        .art { flex: none; align-self: center; height: ${Math.max(minHeight - 26, 0)}px; max-width: 40%; border-radius: 6px;
+        .art { flex: none; align-self: center; height: ${Math.max(minHeight - 26, 0)}px; max-width: 34%; border-radius: 6px;
                object-fit: cover; box-shadow: 0 4px 14px rgba(0,0,0,.55); }
         .main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
         .top { display: flex; align-items: center; gap: 8px; }
         .app { display: flex; align-items: center; gap: 6px; font-size: .85em; font-weight: 500; opacity: .95;
-               text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+               text-shadow: 0 1px 3px rgba(0,0,0,.6); min-width: 0; flex: 1 1 0; }
+        .app ha-icon { flex: none; }
+        .app span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .app ha-icon { --mdc-icon-size: 18px; }
-        .badge { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px;
+        .badge { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px;
                  border-radius: 12px; font-size: .75em; font-weight: 500; background: rgba(0,0,0,.4);
                  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
         .badge.icon { padding-left: 6px; }
+        @container (max-width: 340px) { .badge .label { display: none; } .badge.icon { padding: 3px 6px; } }
         .badge ha-icon { --mdc-icon-size: 14px; }
         .bottom { display: flex; flex-direction: column; gap: 3px; }
         .title { font-size: 1.3em; font-weight: 600; line-height: 1.2; text-shadow: 0 1px 4px rgba(0,0,0,.7);
@@ -173,7 +176,7 @@ class TvNowPlayingCard extends HTMLElement {
               <ha-icon icon="${esc(own(ICONS, a.app) ?? 'mdi:television-play')}"></ha-icon>
               <span>${esc(appLabel)}</span>
             </div>
-            ${stateIcon ? `<span class="badge icon"><ha-icon icon="${stateIcon}"></ha-icon>${esc(state)}</span>` : `<span class="badge">${esc(state)}</span>`}
+            ${stateIcon ? `<span class="badge icon"><ha-icon icon="${stateIcon}"></ha-icon><span class="label">${esc(state)}</span></span>` : `<span class="badge">${esc(state)}</span>`}
           </div>
           <div class="bottom">
             <div class="title">${esc(title)}</div>
