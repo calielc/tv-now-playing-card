@@ -122,6 +122,9 @@ class TvNowPlayingCard extends HTMLElement {
     const minHeight = cover ? Number(this._config.height) : 0;
     // poster: the whole cover at the left and a blurred copy behind. cover: the cover fills the card.
     const poster = cover && this._config.layout !== 'cover';
+    const coverPosition = Number.isFinite(Number.parseFloat(this._config.cover_position))
+      ? Number.parseFloat(this._config.cover_position)
+      : 55;
     // Without a media title the app name is the title, so it is not shown twice.
     const title = a.media_title || a.app;
     const appLabel = a.media_title ? a.app : '';
@@ -129,7 +132,7 @@ class TvNowPlayingCard extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>
         ha-card { position: relative; overflow: hidden; min-height: ${minHeight}px; color: #fff; }
-        .bg { position: absolute; inset: 0; background: center ${poster ? 50 : Number(this._config.cover_position) || 0}% / cover no-repeat;
+        .bg { position: absolute; inset: 0; background: center ${poster ? 50 : coverPosition}% / cover no-repeat;
                ${poster ? 'transform: scale(1.3); filter: blur(12px) brightness(.8) saturate(1.3);' : 'transform: scale(1.05);'} }
         .shade { position: absolute; inset: 0; display: ${cover ? 'block' : 'none'};
                  background: ${
@@ -146,9 +149,8 @@ class TvNowPlayingCard extends HTMLElement {
         .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; }
         .app { display: flex; align-items: center; gap: 6px; font-size: .85em; font-weight: 500; opacity: .95;
                text-shadow: 0 1px 3px rgba(0,0,0,.6); min-width: 0; max-width: 100%; }
-        .app ha-icon { flex: none; }
         .app span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .app ha-icon { --mdc-icon-size: 18px; }
+        .app ha-icon { --mdc-icon-size: 18px; flex: none; }
         .badge { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px;
                  border-radius: 12px; font-size: .75em; font-weight: 500; background: rgba(0,0,0,.4);
                  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
@@ -176,7 +178,7 @@ class TvNowPlayingCard extends HTMLElement {
               <ha-icon icon="${esc(own(ICONS, a.app) ?? 'mdi:television-play')}"></ha-icon>
               <span>${esc(appLabel)}</span>
             </div>
-            ${stateIcon ? `<span class="badge icon"><ha-icon icon="${stateIcon}"></ha-icon><span class="label">${esc(state)}</span></span>` : `<span class="badge">${esc(state)}</span>`}
+            ${stateIcon ? `<span class="badge icon"><ha-icon icon="${stateIcon}"></ha-icon>${esc(state)}</span>` : `<span class="badge">${esc(state)}</span>`}
           </div>
           <div class="bottom">
             <div class="title">${esc(title)}</div>

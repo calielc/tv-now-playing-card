@@ -8,7 +8,7 @@
 [![HACS: custom](https://img.shields.io/badge/HACS-custom-orange.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A Lovelace card for Home Assistant that shows what a TV is playing. The cover is the card background. The app, title, series or artist, and a progress bar go on top.
+A Lovelace card for Home Assistant that shows what a TV is playing. The cover is shown whole at the left, with a blurred copy of it behind (or filling the whole card, see `layout`). The app, title, series or artist, and a progress bar go next to it.
 
 The card reads one entity. Its state is `playing`, `paused`, `idle` or `off`. Its attributes hold the media data.
 
@@ -78,7 +78,7 @@ npm run lint
 npm test
 ```
 
-Changes go to `main` through pull requests only, squash merged. Each pull request needs the `ci`, `hacs` and `title` checks to pass.
+Changes go to `main` through pull requests only, squash merged. Each pull request needs the `ci`, `hacs`, `pii` and `title` checks to pass.
 
 ### Releases
 

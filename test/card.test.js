@@ -173,3 +173,27 @@ test('layout cover shows the cover from cover_position down, 55 by default', () 
   assert.equal(position({ cover_position: 10 }), '10');
   assert.equal(position({ cover_position: 0 }), '0');
 });
+
+test('an invalid cover_position falls back to 55, a number or a percentage is kept', () => {
+  const attributes = { app_name: 'Plex', media_title: 'A', entity_picture: '/x' };
+  const position = (cover_position) => {
+    const card = window.document.createElement('tv-now-playing-card');
+    card.setConfig({ entity: 'var.tv', layout: 'cover', cover_position });
+    window.document.body.appendChild(card);
+    card.hass = { states: { 'var.tv': { state: 'playing', attributes, last_updated: String(Math.random()) } } };
+    return card.shadowRoot.querySelector('style').textContent.match(/background: center (\d+)%/)[1];
+  };
+  assert.equal(position('55%'), '55');
+  assert.equal(position('20'), '20');
+  assert.equal(position('abc'), '55');
+  assert.equal(position(null), '55');
+});
+
+test('the cover box takes the shape of the image once it has loaded', () => {
+  const root = render('playing', { app_name: 'Plex', media_title: 'A', entity_picture: '/x' });
+  const img = root.querySelector('.art img');
+  Object.defineProperty(img, 'naturalWidth', { value: 600 });
+  Object.defineProperty(img, 'naturalHeight', { value: 600 });
+  img.onload();
+  assert.equal(root.querySelector('.art').style.getPropertyValue('--ar'), '600 / 600');
+});
