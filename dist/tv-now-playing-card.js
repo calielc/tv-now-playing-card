@@ -85,7 +85,7 @@ class TvNowPlayingCard extends HTMLElement {
 
   _tick() {
     const st = this._hass?.states[this._config.entity];
-    if (!st || !this.shadowRoot) return;
+    if (!st || st.state !== 'playing' || !this.shadowRoot) return; // Paused or idle: the position does not move.
     const { dur, pos } = this._position(st.attributes, st.state);
     const fill = this.shadowRoot.querySelector('.fill');
     const time = this.shadowRoot.querySelector('.time');
@@ -194,13 +194,32 @@ class TvNowPlayingCard extends HTMLElement {
         </div>
       </ha-card>`;
     if (cover) {
-      this.shadowRoot.querySelector('.bg').style.backgroundImage = `url(${JSON.stringify(a.entity_picture)})`;
+      const bgEl = this.shadowRoot.querySelector('.bg');
+      bgEl.style.backgroundImage = `url(${JSON.stringify(a.entity_picture)})`;
+      // A cover that does not load (a dead link or an expired token): show the app colour and no empty box.
+      const failed = () => {
+        bgEl.style.background = `linear-gradient(120deg, ${brand} 0%, color-mix(in srgb, ${brand} 35%, #000) 100%)`;
+        this.shadowRoot.querySelector('.art')?.remove();
+      };
       if (poster) {
         const art = this.shadowRoot.querySelector('.art');
         const img = art.querySelector('img');
         // The box takes the shape of the cover (poster, square game art), and the image cannot make the card taller.
-        img.onload = () => art.style.setProperty('--ar', `${img.naturalWidth} / ${img.naturalHeight}`);
+        // The shape is remembered per URL, so a new render does not jump while the image loads again.
+        this._ratios ??= new Map();
+        const known = this._ratios.get(a.entity_picture);
+        if (known) art.style.setProperty('--ar', known);
+        img.onload = () => {
+          const ratio = `${img.naturalWidth} / ${img.naturalHeight}`;
+          this._ratios.set(a.entity_picture, ratio);
+          art.style.setProperty('--ar', ratio);
+        };
+        img.onerror = failed;
         img.src = a.entity_picture;
+      } else {
+        const probe = new Image();
+        probe.onerror = failed;
+        probe.src = a.entity_picture;
       }
     }
   }
