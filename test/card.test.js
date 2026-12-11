@@ -153,8 +153,8 @@ test('layout poster shows the cover as a thumbnail, layout cover fills the card'
     card.hass = { states: { 'var.tv': { state: 'playing', attributes, last_updated: String(Math.random()) } } };
     return card.shadowRoot;
   };
-  assert.match(make().querySelector('.art').getAttribute('src'), /media_player_proxy/);
-  assert.match(make('poster').querySelector('.art').getAttribute('src'), /media_player_proxy/);
+  assert.match(make().querySelector('.art img').getAttribute('src'), /media_player_proxy/);
+  assert.match(make('poster').querySelector('.art img').getAttribute('src'), /media_player_proxy/);
   const cover = make('cover');
   assert.equal(cover.querySelector('.art'), null);
   assert.match(cover.querySelector('.bg').getAttribute('style'), /media_player_proxy/);
